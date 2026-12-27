@@ -70,6 +70,26 @@ palette=true
 fps=10
 infinite=true
 frames=48
+
+# feilds overrides
+# Set these to override detected system info. Leave empty to use defaults.
+os_text=
+kernel_text=
+uptime_text=
+cpu_text=
+gpu_text=
+memory_text=
+disk_text=
+swap_text=
+packages_text=
+terminal_text=
+local_ip_text=
+display_text=
+battery_text=
+chassis_text=
+processes_text=
+arch_text=
+shell_text=
 CONFIG
     run_privileged chmod 644 /etc/larpfetch/config
 fi

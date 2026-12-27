@@ -75,6 +75,23 @@ typedef struct {
     double larp_fps;
     int larp_infinite;
     int larp_frames;
+    char os_override[256];
+    char kernel_override[256];
+    char uptime_override[256];
+    char cpu_override[256];
+    char gpu_override[256];
+    char memory_override[256];
+    char disk_override[256];
+    char swap_override[256];
+    char packages_override[256];
+    char terminal_override[256];
+    char local_ip_override[256];
+    char display_override[256];
+    char battery_override[256];
+    char chassis_override[256];
+    char processes_override[256];
+    char arch_override[256];
+    char shell_override[256];
 } SfetchConfig;
 
 static char *trim_whitespace(char *value) {
@@ -186,6 +203,14 @@ static void get_bsd_memory(uint64_t *total, uint64_t *available) {
 }
 #endif
 
+static void set_config_override(char *dest, size_t size, const char *value) {
+    if (!value || value[0] == '\0') {
+        dest[0] = '\0';
+        return;
+    }
+    snprintf(dest, size, "%s", value);
+}
+
 static void set_config_value(SfetchConfig *config, const char *key, const char *value) {
     int enabled = parse_toggle(value);
     char *end;
@@ -221,6 +246,23 @@ static void set_config_value(SfetchConfig *config, const char *key, const char *
         if (*value != '\0' && *trim_whitespace(end) == '\0' && frames > 0 && frames <= INT_MAX)
             config->larp_frames = (int)frames;
     }
+    else if (strcmp(key, "os_text") == 0) set_config_override(config->os_override, sizeof(config->os_override), value);
+    else if (strcmp(key, "kernel_text") == 0) set_config_override(config->kernel_override, sizeof(config->kernel_override), value);
+    else if (strcmp(key, "uptime_text") == 0) set_config_override(config->uptime_override, sizeof(config->uptime_override), value);
+    else if (strcmp(key, "cpu_text") == 0) set_config_override(config->cpu_override, sizeof(config->cpu_override), value);
+    else if (strcmp(key, "gpu_text") == 0) set_config_override(config->gpu_override, sizeof(config->gpu_override), value);
+    else if (strcmp(key, "memory_text") == 0) set_config_override(config->memory_override, sizeof(config->memory_override), value);
+    else if (strcmp(key, "disk_text") == 0) set_config_override(config->disk_override, sizeof(config->disk_override), value);
+    else if (strcmp(key, "swap_text") == 0) set_config_override(config->swap_override, sizeof(config->swap_override), value);
+    else if (strcmp(key, "packages_text") == 0) set_config_override(config->packages_override, sizeof(config->packages_override), value);
+    else if (strcmp(key, "terminal_text") == 0) set_config_override(config->terminal_override, sizeof(config->terminal_override), value);
+    else if (strcmp(key, "local_ip_text") == 0) set_config_override(config->local_ip_override, sizeof(config->local_ip_override), value);
+    else if (strcmp(key, "display_text") == 0) set_config_override(config->display_override, sizeof(config->display_override), value);
+    else if (strcmp(key, "battery_text") == 0) set_config_override(config->battery_override, sizeof(config->battery_override), value);
+    else if (strcmp(key, "chassis_text") == 0) set_config_override(config->chassis_override, sizeof(config->chassis_override), value);
+    else if (strcmp(key, "processes_text") == 0) set_config_override(config->processes_override, sizeof(config->processes_override), value);
+    else if (strcmp(key, "arch_text") == 0) set_config_override(config->arch_override, sizeof(config->arch_override), value);
+    else if (strcmp(key, "shell_text") == 0) set_config_override(config->shell_override, sizeof(config->shell_override), value);
 }
 
 static void load_config(SfetchConfig *config) {
@@ -248,6 +290,25 @@ static void load_config(SfetchConfig *config) {
             fputs("battery=true\nchassis=true\nprocesses=true\narch=true\nshell=true\n", file);
             fputs("palette=true\n", file);
             fputs("fps=10\ninfinite=true\nframes=48\n", file);
+            fputs("\n# feilds overrides\n", file);
+            fputs("# Set these to override detected system info. Leave empty to use defaults.\n", file);
+            fputs("os_text=\n", file);
+            fputs("kernel_text=\n", file);
+            fputs("uptime_text=\n", file);
+            fputs("cpu_text=\n", file);
+            fputs("gpu_text=\n", file);
+            fputs("memory_text=\n", file);
+            fputs("disk_text=\n", file);
+            fputs("swap_text=\n", file);
+            fputs("packages_text=\n", file);
+            fputs("terminal_text=\n", file);
+            fputs("local_ip_text=\n", file);
+            fputs("display_text=\n", file);
+            fputs("battery_text=\n", file);
+            fputs("chassis_text=\n", file);
+            fputs("processes_text=\n", file);
+            fputs("arch_text=\n", file);
+            fputs("shell_text=\n", file);
             fclose(file);
             file = fopen("/etc/sfetch/config", "r");
         }
@@ -2139,46 +2200,106 @@ int main(int argc, char **argv)
             printf("SHELL environment variable is not set.\n");
         }
 
-            if (config.os) printf("%sOS%s      : %s\n", cyan, reset, os_name);
-            if (config.kernel) printf("%sKernel%s  : %s\n", cyan, reset, sys.release);
-            if (config.uptime) printf("%sUptime%s  : %ldd %02ldh %02ldm\n", cyan, reset, days, hours, minutes);
+            if (config.os) {
+                if (config.os_override[0]) printf("%sOS%s      : %s\n", cyan, reset, config.os_override);
+                else printf("%sOS%s      : %s\n", cyan, reset, os_name);
+            }
+            if (config.kernel) {
+                if (config.kernel_override[0]) printf("%sKernel%s  : %s\n", cyan, reset, config.kernel_override);
+                else printf("%sKernel%s  : %s\n", cyan, reset, sys.release);
+            }
+            if (config.uptime) {
+                if (config.uptime_override[0]) printf("%sUptime%s  : %s\n", cyan, reset, config.uptime_override);
+                else printf("%sUptime%s  : %ldd %02ldh %02ldm\n", cyan, reset, days, hours, minutes);
+            }
             if (config.cpu) {
-                if (cpu_mhz > 0)
-                    printf("%sCPU%s     : %s (%d) @ %.2f GHz", cyan, reset, cpu_model, cpu_cores, cpu_mhz / 1000.0);
-                else
-                    printf("%sCPU%s     : %s (%d)", cyan, reset, cpu_model, cpu_cores);
-                if (cpu_temperature > 0.0) printf(" | %.1f C", cpu_temperature);
-                else printf(" | N/A");
-                putchar('\n');
+                if (config.cpu_override[0]) {
+                    printf("%sCPU%s     : %s\n", cyan, reset, config.cpu_override);
+                } else {
+                    if (cpu_mhz > 0)
+                        printf("%sCPU%s     : %s (%d) @ %.2f GHz", cyan, reset, cpu_model, cpu_cores, cpu_mhz / 1000.0);
+                    else
+                        printf("%sCPU%s     : %s (%d)", cyan, reset, cpu_model, cpu_cores);
+                    if (cpu_temperature > 0.0) printf(" | %.1f C", cpu_temperature);
+                    else printf(" | N/A");
+                    putchar('\n');
+                }
             }
-            if (config.gpu) print_gpus();
+            if (config.gpu) {
+                if (config.gpu_override[0]) printf("%sGPU%s     : %s\n", cyan, reset, config.gpu_override);
+                else print_gpus();
+            }
             if (config.memory) {
-                unsigned long ram_used = total_ram - free_ram;
-                unsigned long ram_percentage = total_ram
-                    ? (unsigned long)((double)ram_used * 100.0 / total_ram + 0.5) : 0;
-                const char *ram_color = ram_percentage >= 90 ? ANSI_RED :
-                                        ram_percentage >= 75 ? ANSI_YELLOW : ANSI_GREEN;
-                if (!colors_enabled()) ram_color = "";
-                printf("%sMemory%s  : %lu MB / %lu MB (%s%lu%%%s)\n", cyan, reset,
-                       ram_used / 1024 / 1024, total_ram / 1024 / 1024,
-                       ram_color, ram_percentage, reset);
+                if (config.memory_override[0]) {
+                    printf("%sMemory%s  : %s\n", cyan, reset, config.memory_override);
+                } else {
+                    unsigned long ram_used = total_ram - free_ram;
+                    unsigned long ram_percentage = total_ram
+                        ? (unsigned long)((double)ram_used * 100.0 / total_ram + 0.5) : 0;
+                    const char *ram_color = ram_percentage >= 90 ? ANSI_RED :
+                                            ram_percentage >= 75 ? ANSI_YELLOW : ANSI_GREEN;
+                    if (!colors_enabled()) ram_color = "";
+                    printf("%sMemory%s  : %lu MB / %lu MB (%s%lu%%%s)\n", cyan, reset,
+                           ram_used / 1024 / 1024, total_ram / 1024 / 1024,
+                           ram_color, ram_percentage, reset);
+                }
             }
-            if (config.disks) print_disks();
-            if (config.swap) print_swap();
-            if (config.packages) print_packages();
-            if (config.terminal) print_terminal();
-            if (config.local_ip) print_local_ip(cyan, reset);
-            if (config.display) print_display_info(cyan, reset);
-            int has_battery = config.battery ? print_battery(cyan, reset) : battery_exists();
-            if (config.chassis) print_chassis_type(cyan, reset, has_battery);
+            if (config.disks) {
+                if (config.disk_override[0]) printf("%sDisk%s    : %s\n", cyan, reset, config.disk_override);
+                else print_disks();
+            }
+            if (config.swap) {
+                if (config.swap_override[0]) printf("%sSwap%s    : %s\n", cyan, reset, config.swap_override);
+                else print_swap();
+            }
+            if (config.packages) {
+                if (config.packages_override[0]) printf("%sPackages%s: %s\n", cyan, reset, config.packages_override);
+                else print_packages();
+            }
+            if (config.terminal) {
+                if (config.terminal_override[0]) printf("%sTerminal%s: %s\n", cyan, reset, config.terminal_override);
+                else print_terminal();
+            }
+            if (config.local_ip) {
+                if (config.local_ip_override[0]) printf("%sLocal IP%s: %s\n", cyan, reset, config.local_ip_override);
+                else print_local_ip(cyan, reset);
+            }
+            if (config.display) {
+                if (config.display_override[0]) printf("%sDisplay%s : %s\n", cyan, reset, config.display_override);
+                else print_display_info(cyan, reset);
+            }
+            int has_battery = 0;
+            if (config.battery) {
+                if (config.battery_override[0]) {
+                    printf("%sBattery%s : %s\n", cyan, reset, config.battery_override);
+                    has_battery = 1;
+                } else {
+                    has_battery = print_battery(cyan, reset);
+                }
+            } else {
+                has_battery = battery_exists();
+            }
+            if (config.chassis) {
+                if (config.chassis_override[0]) printf("%sChassis%s : %s\n", cyan, reset, config.chassis_override);
+                else print_chassis_type(cyan, reset, has_battery);
+            }
             if (config.processes) {
-                if (process_count >= 0)
+                if (config.processes_override[0]) {
+                    printf("%sProcesses%s: %s\n", cyan, reset, config.processes_override);
+                } else if (process_count >= 0) {
                     printf("%sProcesses%s: %d\n", cyan, reset, process_count);
-                else
+                } else {
                     printf("%sProcesses%s: Unknown\n", cyan, reset);
+                }
             }
-            if (config.arch) printf("%sArch%s    : %s\n", cyan, reset, sys.machine);
-            if (config.shell) printf("%sShell%s   : %s\n", cyan, reset, shell_name);
+            if (config.arch) {
+                if (config.arch_override[0]) printf("%sArch%s    : %s\n", cyan, reset, config.arch_override);
+                else printf("%sArch%s    : %s\n", cyan, reset, sys.machine);
+            }
+            if (config.shell) {
+                if (config.shell_override[0]) printf("%sShell%s   : %s\n", cyan, reset, config.shell_override);
+                else printf("%sShell%s   : %s\n", cyan, reset, shell_name);
+            }
             if (config.palette) printColorPalette();
 
             if (side_by_side) {

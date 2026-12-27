@@ -44,7 +44,7 @@ run_privileged ln -sf /usr/local/bin/sfetch /usr/local/bin/fetch
 run_privileged cp -R "$ASSETS_SOURCE"/. /usr/local/share/larpfetch/assets/ascii/
 run_privileged cp -R "$LARP_SOURCE"/. /usr/local/share/larpfetch/larp/
 
-if [ ! -e /etc/larpfetch/config ]; then
+if [ ! -e /etc/sfetch/config ]; then
     run_privileged tee /etc/sfetch/config >/dev/null <<'CONFIG'
 # larpfetch configuration: use true/false to toggle sections.
 logo=true
@@ -70,7 +70,27 @@ palette=true
 fps=10
 infinite=true
 frames=48
+
+# feilds overrides
+# Set these to override detected system info. Leave empty to use defaults.
+os_text=
+kernel_text=
+uptime_text=
+cpu_text=
+gpu_text=
+memory_text=
+disk_text=
+swap_text=
+packages_text=
+terminal_text=
+local_ip_text=
+display_text=
+battery_text=
+chassis_text=
+processes_text=
+arch_text=
+shell_text=
 CONFIG
-    run_privileged chmod 644 /etc/larpfetch/config
+    run_privileged chmod 644 /etc/sfetch/config
 fi
 echo "sfetch installed at /usr/local/bin/sfetch"

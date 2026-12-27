@@ -78,5 +78,16 @@ battery=true
 palette=false
 ```
 
+You can also override detected field values in `/etc/sfetch/config` under the
+`# feilds overrides` section (leave blank to keep auto-detected values), e.g.:
+
+```ini
+# feilds overrides
+gpu_text=RTX 4090
+cpu_text=Intel i9-13900K
+disk_text=2TB NVMe
+uptime_text=forever
+```
+
 Place a non-empty custom logo in `/etc/larpfetch/logo`. An empty or missing file
 uses the detected distro logo instead.
