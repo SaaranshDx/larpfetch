@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-VERSION="${SFETCH_VERSION:-v0.5}"
-REPOSITORY="${SFETCH_REPOSITORY:-Saaransh-Xd/larpfetch}"
+VERSION="${SFETCH_VERSION:-v0.6}"
+REPOSITORY="${SFETCH_REPOSITORY:-SaaranshDx/larpfetch}"
 INSTALL_ROOT="${TMPDIR:-/tmp}/larpfetch-install.$$"
 RELEASE_ASSET="sfetch-x86_amd64-linux"
 
