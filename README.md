@@ -58,10 +58,11 @@ LARP options include `--logo NAME_OR_PATH`, `--infinite` (default), `--no-infini
 and `--interactive`.
 
 The LARP settings can also be configured in `/etc/larpfetch/config` (legacy
-`/etc/sfetch/config` is also read for compatibility):
-`fps=10`, `infinite=true`, and `frames=48`. `frames` is used when
+`/etc/sfetch/config` is also read and takes precedence when both define a value):
+`larp=true` enables LARP as the default mode (`larp=false` defaults to classic
+output), `fps=10`, `infinite=true`, and `frames=48`. `frames` is used when
 `infinite=false`; passing `--frames N` also selects finite mode and overrides
-the configured frame count.
+the configured frame count. `--larp` and `--classic` always override the config.
 
 `--json` prints the collected system information as JSON instead of the
 stylized side-by-side output, suitable for scripting:

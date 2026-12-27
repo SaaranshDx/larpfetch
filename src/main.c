@@ -75,6 +75,7 @@ typedef struct {
     double larp_fps;
     int larp_infinite;
     int larp_frames;
+    int larp_enabled;
     char os_override[256];
     char kernel_override[256];
     char uptime_override[256];
@@ -244,6 +245,7 @@ static void set_config_value(SfetchConfig *config, const char *key, const char *
         if (*value != '\0' && *trim_whitespace(end) == '\0' && frames > 0 && frames <= INT_MAX)
             config->larp_frames = (int)frames;
     }
+    else if (strcmp(key, "larp") == 0) config->larp_enabled = enabled;
     else if (strcmp(key, "os_text") == 0) set_config_override(config->os_override, sizeof(config->os_override), value);
     else if (strcmp(key, "kernel_text") == 0) set_config_override(config->kernel_override, sizeof(config->kernel_override), value);
     else if (strcmp(key, "uptime_text") == 0) set_config_override(config->uptime_override, sizeof(config->uptime_override), value);
@@ -289,6 +291,7 @@ static void create_default_config(const char *path) {
     fputs("battery=true\nchassis=true\nprocesses=true\narch=true\nshell=true\n", file);
     fputs("palette=true\n", file);
     fputs("fps=10\ninfinite=true\nframes=48\n", file);
+    fputs("larp=true\n", file);
     fputs("\n# feilds overrides\n", file);
     fputs("# Set these to override detected system info. Leave empty to use defaults.\n", file);
     fputs("os_text=\n", file);
@@ -318,7 +321,7 @@ static void load_config(SfetchConfig *config) {
         .packages = 1, .terminal = 1, .local_ip = 1, .display = 1,
         .battery = 1, .chassis = 1, .processes = 1, .arch = 1,
         .shell = 1, .palette = 1, .larp_fps = 10.0, .larp_infinite = 1,
-        .larp_frames = 48
+        .larp_frames = 48, .larp_enabled = 1
     };
 
     (void)mkdir("/etc/larpfetch", 0755);
@@ -1999,7 +2002,7 @@ int main(int argc, char **argv)
     int show_logo = config.logo;
     const char *requested_logo = NULL;
     int is_json = 0;
-    int is_larp = 1;
+    int is_larp = config.larp_enabled;
 
     for (int i = 1; i < argc; ++i) {
         if (strcmp(argv[i], "--no-logo") == 0 || strcmp(argv[i], "eno-logo") == 0) {

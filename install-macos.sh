@@ -70,6 +70,7 @@ palette=true
 fps=10
 infinite=true
 frames=48
+larp=true
 
 # feilds overrides
 # Set these to override detected system info. Leave empty to use defaults.
