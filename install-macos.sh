@@ -46,7 +46,7 @@ run_privileged cp -R "$LARP_SOURCE"/. /usr/local/share/larpfetch/larp/
 
 if [ ! -e /etc/larpfetch/config ]; then
     run_privileged tee /etc/sfetch/config >/dev/null <<'CONFIG'
-# sfetch configuration: use true/false to toggle sections.
+# larpfetch configuration: use true/false to toggle sections.
 logo=true
 header=true
 os=true
