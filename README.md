@@ -57,7 +57,8 @@ LARP options include `--logo NAME_OR_PATH`, `--infinite` (default), `--no-infini
 `--shading-chars TEXT`, `--no-color`, `--box`, `--version`, `--eval EXPR`,
 and `--interactive`.
 
-The LARP settings can also be configured in `/etc/sfetch/config`:
+The LARP settings can also be configured in `/etc/larpfetch/config` (legacy
+`/etc/sfetch/config` is also read for compatibility):
 `fps=10`, `infinite=true`, and `frames=48`. `frames` is used when
 `infinite=false`; passing `--frames N` also selects finite mode and overrides
 the configured frame count.
@@ -78,7 +79,7 @@ battery=true
 palette=false
 ```
 
-You can also override detected field values in `/etc/sfetch/config` under the
+You can also override detected field values in `/etc/larpfetch/config` under the
 `# feilds overrides` section (leave blank to keep auto-detected values), e.g.:
 
 ```ini

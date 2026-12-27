@@ -44,8 +44,8 @@ run_privileged ln -sf /usr/local/bin/sfetch /usr/local/bin/fetch
 run_privileged cp -R "$ASSETS_SOURCE"/. /usr/local/share/larpfetch/assets/ascii/
 run_privileged cp -R "$LARP_SOURCE"/. /usr/local/share/larpfetch/larp/
 
-if [ ! -e /etc/sfetch/config ]; then
-    run_privileged tee /etc/sfetch/config >/dev/null <<'CONFIG'
+if [ ! -e /etc/larpfetch/config ]; then
+    run_privileged tee /etc/larpfetch/config >/dev/null <<'CONFIG'
 # larpfetch configuration: use true/false to toggle sections.
 logo=true
 header=true
@@ -91,6 +91,6 @@ processes_text=
 arch_text=
 shell_text=
 CONFIG
-    run_privileged chmod 644 /etc/sfetch/config
+    run_privileged chmod 644 /etc/larpfetch/config
 fi
 echo "sfetch installed at /usr/local/bin/sfetch"

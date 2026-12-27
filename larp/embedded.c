@@ -58,6 +58,21 @@ static int set_python_object(PyObject *dictionary, const char *key, PyObject *ob
 static PyObject *make_disks(const SfetchLarpInfo *info) {
     PyObject *list = PyList_New(0);
     if (!list) return NULL;
+    if (info->disk_override && info->disk_override[0]) {
+        PyObject *item = Py_BuildValue("{s:s,s:s,s:d,s:d,s:k}",
+                                       "mountpoint", info->disk_override,
+                                       "filesystem", "override",
+                                       "used_gib", 0.0,
+                                       "total_gib", 0.0,
+                                       "percent", (unsigned long)0);
+        if (!item || PyList_Append(list, item) != 0) {
+            Py_XDECREF(item);
+            Py_DECREF(list);
+            return NULL;
+        }
+        Py_DECREF(item);
+        return list;
+    }
     for (int i = 0; i < info->disk_count; ++i) {
         const SfetchDisk *disk = &info->disks[i];
         PyObject *item = Py_BuildValue("{s:s,s:s,s:d,s:d,s:k}",
@@ -79,6 +94,19 @@ static PyObject *make_disks(const SfetchLarpInfo *info) {
 static PyObject *make_batteries(const SfetchLarpInfo *info) {
     PyObject *list = PyList_New(0);
     if (!list) return NULL;
+    if (info->battery_override && info->battery_override[0]) {
+        PyObject *item = Py_BuildValue("{s:s,s:i,s:s}",
+                                       "name", info->battery_override,
+                                       "capacity", -1,
+                                       "status", "override");
+        if (!item || PyList_Append(list, item) != 0) {
+            Py_XDECREF(item);
+            Py_DECREF(list);
+            return NULL;
+        }
+        Py_DECREF(item);
+        return list;
+    }
     for (int i = 0; i < info->battery_count; ++i) {
         const SfetchBattery *battery = &info->batteries[i];
         PyObject *item = Py_BuildValue("{s:s,s:i,s:s}",
@@ -96,10 +124,29 @@ static PyObject *make_batteries(const SfetchLarpInfo *info) {
 }
 
 static int set_larp_config(PyObject *dictionary, const SfetchLarpInfo *info) {
-    PyObject *config = Py_BuildValue("{s:d,s:i,s:i}",
+    PyObject *config = Py_BuildValue("{s:d,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i,s:i}",
                                      "fps", info->larp_fps,
                                      "infinite", info->larp_infinite,
-                                     "frames", info->larp_frames);
+                                     "frames", info->larp_frames,
+                                     "show_logo", info->show_logo,
+                                     "show_header", info->show_header,
+                                     "show_os", info->show_os,
+                                     "show_kernel", info->show_kernel,
+                                     "show_uptime", info->show_uptime,
+                                     "show_cpu", info->show_cpu,
+                                     "show_gpu", info->show_gpu,
+                                     "show_memory", info->show_memory,
+                                     "show_disks", info->show_disks,
+                                     "show_swap", info->show_swap,
+                                     "show_packages", info->show_packages,
+                                     "show_terminal", info->show_terminal,
+                                     "show_local_ip", info->show_local_ip,
+                                     "show_display", info->show_display,
+                                     "show_battery", info->show_battery,
+                                     "show_chassis", info->show_chassis,
+                                     "show_processes", info->show_processes,
+                                     "show_arch", info->show_arch,
+                                     "show_shell", info->show_shell);
     int result;
     if (!config) return 0;
     result = PyDict_SetItemString(dictionary, "larp_config", config) == 0;
@@ -110,6 +157,16 @@ static int set_larp_config(PyObject *dictionary, const SfetchLarpInfo *info) {
 static PyObject *make_gpus(const SfetchLarpInfo *info) {
     PyObject *list = PyList_New(0);
     if (!list) return NULL;
+    if (info->gpu_override && info->gpu_override[0]) {
+        PyObject *item = PyUnicode_FromString(info->gpu_override);
+        if (!item || PyList_Append(list, item) != 0) {
+            Py_XDECREF(item);
+            Py_DECREF(list);
+            return NULL;
+        }
+        Py_DECREF(item);
+        return list;
+    }
     for (int i = 0; i < info->gpu_count; ++i) {
         PyObject *item = PyUnicode_FromString(info->gpus[i]);
         if (!item || PyList_Append(list, item) != 0) {
@@ -172,16 +229,16 @@ static int install_larp_info(const SfetchLarpInfo *info) {
     ok = uptime && cpu && memory && swap && packages && display && disks && batteries && gpus &&
          set_python_string(dictionary, "user", info->user) &&
          set_python_string(dictionary, "hostname", info->hostname) &&
-         set_python_string(dictionary, "os", info->os) &&
+         set_python_string(dictionary, "os", (info->os_override && info->os_override[0]) ? info->os_override : info->os) &&
          set_python_string(dictionary, "os_id", info->os_id) &&
-         set_python_string(dictionary, "kernel", info->kernel) &&
-         set_python_string(dictionary, "arch", info->arch) &&
-         set_python_string(dictionary, "shell", info->shell) &&
-         set_python_string(dictionary, "cpu_model", info->cpu_model) &&
+         set_python_string(dictionary, "kernel", (info->kernel_override && info->kernel_override[0]) ? info->kernel_override : info->kernel) &&
+         set_python_string(dictionary, "arch", (info->arch_override && info->arch_override[0]) ? info->arch_override : info->arch) &&
+         set_python_string(dictionary, "shell", (info->shell_override && info->shell_override[0]) ? info->shell_override : info->shell) &&
+         set_python_string(dictionary, "cpu_model", (info->cpu_override && info->cpu_override[0]) ? info->cpu_override : info->cpu_model) &&
          set_python_int(dictionary, "process_count", info->process_count) &&
          set_python_int(dictionary, "cpu_cores", info->cpu_cores) &&
-         set_python_double_or_none(dictionary, "cpu_mhz", info->cpu_mhz) &&
-         set_python_double_or_none(dictionary, "cpu_temperature", info->cpu_temperature) &&
+         set_python_double_or_none(dictionary, "cpu_mhz", (info->cpu_override && info->cpu_override[0]) ? 0.0 : info->cpu_mhz) &&
+         set_python_double_or_none(dictionary, "cpu_temperature", (info->cpu_override && info->cpu_override[0]) ? 0.0 : info->cpu_temperature) &&
          set_python_object(dictionary, "uptime", uptime) &&
          set_python_object(dictionary, "cpu", cpu) &&
          set_python_object(dictionary, "memory", memory) &&
@@ -191,10 +248,25 @@ static int install_larp_info(const SfetchLarpInfo *info) {
          set_python_object(dictionary, "gpu", gpus) &&
          set_python_object(dictionary, "disks", disks) &&
          set_python_object(dictionary, "battery", batteries) &&
-         set_python_string(dictionary, "terminal", info->terminal) &&
-         set_python_string(dictionary, "local_ip", info->local_ip) &&
-         set_python_string(dictionary, "chassis", info->chassis.type) &&
+         set_python_string(dictionary, "terminal", (info->terminal_override && info->terminal_override[0]) ? info->terminal_override : info->terminal) &&
+         set_python_string(dictionary, "local_ip", (info->local_ip_override && info->local_ip_override[0]) ? info->local_ip_override : info->local_ip) &&
+         set_python_string(dictionary, "chassis", (info->chassis_override && info->chassis_override[0]) ? info->chassis_override : info->chassis.type) &&
          set_larp_config(dictionary, info);
+    if (ok) {
+        if (info->uptime_override && info->uptime_override[0]) ok = set_python_string(dictionary, "uptime_text", info->uptime_override);
+        if (ok && info->cpu_override && info->cpu_override[0]) ok = set_python_string(dictionary, "cpu_text", info->cpu_override);
+        if (ok && info->memory_override && info->memory_override[0]) ok = set_python_string(dictionary, "memory_text", info->memory_override);
+        if (ok && info->swap_override && info->swap_override[0]) ok = set_python_string(dictionary, "swap_text", info->swap_override);
+        if (ok && info->packages_override && info->packages_override[0]) ok = set_python_string(dictionary, "packages_text", info->packages_override);
+        if (ok && info->display_override && info->display_override[0]) ok = set_python_string(dictionary, "display_text", info->display_override);
+        if (ok && info->disk_override && info->disk_override[0]) ok = set_python_string(dictionary, "disk_text", info->disk_override);
+        if (ok && info->battery_override && info->battery_override[0]) ok = set_python_string(dictionary, "battery_text", info->battery_override);
+        if (ok && info->processes_override && info->processes_override[0]) ok = set_python_string(dictionary, "processes_text", info->processes_override);
+        if (ok && info->local_ip_override && info->local_ip_override[0]) ok = set_python_string(dictionary, "local_ip_text", info->local_ip_override);
+        if (ok && info->terminal_override && info->terminal_override[0]) ok = set_python_string(dictionary, "terminal_text", info->terminal_override);
+        if (ok && info->chassis_override && info->chassis_override[0]) ok = set_python_string(dictionary, "chassis_text", info->chassis_override);
+        if (ok && info->gpu_override && info->gpu_override[0]) ok = set_python_string(dictionary, "gpu_text", info->gpu_override);
+    }
     if (ok) {
         globals = PyModule_GetDict(main_module);
         ok = PyDict_SetItemString(globals, "sfetch_info", dictionary) == 0;

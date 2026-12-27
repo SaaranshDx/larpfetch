@@ -204,10 +204,8 @@ static void get_bsd_memory(uint64_t *total, uint64_t *available) {
 #endif
 
 static void set_config_override(char *dest, size_t size, const char *value) {
-    if (!value || value[0] == '\0') {
-        dest[0] = '\0';
-        return;
-    }
+    /* Empty lines mean "no override" so multiple config files can be merged. */
+    if (!value || value[0] == '\0') return;
     snprintf(dest, size, "%s", value);
 }
 
@@ -251,8 +249,8 @@ static void set_config_value(SfetchConfig *config, const char *key, const char *
     else if (strcmp(key, "uptime_text") == 0) set_config_override(config->uptime_override, sizeof(config->uptime_override), value);
     else if (strcmp(key, "cpu_text") == 0) set_config_override(config->cpu_override, sizeof(config->cpu_override), value);
     else if (strcmp(key, "gpu_text") == 0) set_config_override(config->gpu_override, sizeof(config->gpu_override), value);
-    else if (strcmp(key, "memory_text") == 0) set_config_override(config->memory_override, sizeof(config->memory_override), value);
-    else if (strcmp(key, "disk_text") == 0) set_config_override(config->disk_override, sizeof(config->disk_override), value);
+    else if (strcmp(key, "memory_text") == 0 || strcmp(key, "ram_text") == 0) set_config_override(config->memory_override, sizeof(config->memory_override), value);
+    else if (strcmp(key, "disk_text") == 0 || strcmp(key, "disks_text") == 0) set_config_override(config->disk_override, sizeof(config->disk_override), value);
     else if (strcmp(key, "swap_text") == 0) set_config_override(config->swap_override, sizeof(config->swap_override), value);
     else if (strcmp(key, "packages_text") == 0) set_config_override(config->packages_override, sizeof(config->packages_override), value);
     else if (strcmp(key, "terminal_text") == 0) set_config_override(config->terminal_override, sizeof(config->terminal_override), value);
@@ -265,54 +263,9 @@ static void set_config_value(SfetchConfig *config, const char *key, const char *
     else if (strcmp(key, "shell_text") == 0) set_config_override(config->shell_override, sizeof(config->shell_override), value);
 }
 
-static void load_config(SfetchConfig *config) {
-    FILE *file;
+static void load_config_file(SfetchConfig *config, const char *path) {
+    FILE *file = fopen(path, "r");
     char line[256];
-
-    *config = (SfetchConfig){
-        .logo = 1, .header = 1, .os = 1, .kernel = 1, .uptime = 1,
-        .cpu = 1, .gpu = 1, .memory = 1, .disks = 1, .swap = 1,
-        .packages = 1, .terminal = 1, .local_ip = 1, .display = 1,
-        .battery = 1, .chassis = 1, .processes = 1, .arch = 1,
-        .shell = 1, .palette = 1, .larp_fps = 10.0, .larp_infinite = 1,
-        .larp_frames = 48
-    };
-
-    (void)mkdir("/etc/sfetch", 0755);
-    file = fopen("/etc/sfetch/config", "r");
-    if (!file) {
-        file = fopen("/etc/sfetch/config", "wx");
-        if (file) {
-            fputs("# sfetch configuration: use true/false to toggle sections.\n", file);
-            fputs("logo=true\nheader=true\nos=true\nkernel=true\nuptime=true\n", file);
-            fputs("cpu=true\ngpu=true\nmemory=true\ndisks=true\nswap=true\n", file);
-            fputs("packages=true\nterminal=true\nlocal_ip=true\ndisplay=true\n", file);
-            fputs("battery=true\nchassis=true\nprocesses=true\narch=true\nshell=true\n", file);
-            fputs("palette=true\n", file);
-            fputs("fps=10\ninfinite=true\nframes=48\n", file);
-            fputs("\n# feilds overrides\n", file);
-            fputs("# Set these to override detected system info. Leave empty to use defaults.\n", file);
-            fputs("os_text=\n", file);
-            fputs("kernel_text=\n", file);
-            fputs("uptime_text=\n", file);
-            fputs("cpu_text=\n", file);
-            fputs("gpu_text=\n", file);
-            fputs("memory_text=\n", file);
-            fputs("disk_text=\n", file);
-            fputs("swap_text=\n", file);
-            fputs("packages_text=\n", file);
-            fputs("terminal_text=\n", file);
-            fputs("local_ip_text=\n", file);
-            fputs("display_text=\n", file);
-            fputs("battery_text=\n", file);
-            fputs("chassis_text=\n", file);
-            fputs("processes_text=\n", file);
-            fputs("arch_text=\n", file);
-            fputs("shell_text=\n", file);
-            fclose(file);
-            file = fopen("/etc/sfetch/config", "r");
-        }
-    }
     if (!file) return;
     while (fgets(line, sizeof(line), file)) {
         char *entry = trim_whitespace(line);
@@ -324,6 +277,58 @@ static void load_config(SfetchConfig *config) {
         set_config_value(config, trim_whitespace(entry), trim_whitespace(equals + 1));
     }
     fclose(file);
+}
+
+static void create_default_config(const char *path) {
+    FILE *file = fopen(path, "wx");
+    if (!file) return;
+    fputs("# larpfetch configuration: use true/false to toggle sections.\n", file);
+    fputs("logo=true\nheader=true\nos=true\nkernel=true\nuptime=true\n", file);
+    fputs("cpu=true\ngpu=true\nmemory=true\ndisks=true\nswap=true\n", file);
+    fputs("packages=true\nterminal=true\nlocal_ip=true\ndisplay=true\n", file);
+    fputs("battery=true\nchassis=true\nprocesses=true\narch=true\nshell=true\n", file);
+    fputs("palette=true\n", file);
+    fputs("fps=10\ninfinite=true\nframes=48\n", file);
+    fputs("\n# feilds overrides\n", file);
+    fputs("# Set these to override detected system info. Leave empty to use defaults.\n", file);
+    fputs("os_text=\n", file);
+    fputs("kernel_text=\n", file);
+    fputs("uptime_text=\n", file);
+    fputs("cpu_text=\n", file);
+    fputs("gpu_text=\n", file);
+    fputs("memory_text=\n", file);
+    fputs("disk_text=\n", file);
+    fputs("swap_text=\n", file);
+    fputs("packages_text=\n", file);
+    fputs("terminal_text=\n", file);
+    fputs("local_ip_text=\n", file);
+    fputs("display_text=\n", file);
+    fputs("battery_text=\n", file);
+    fputs("chassis_text=\n", file);
+    fputs("processes_text=\n", file);
+    fputs("arch_text=\n", file);
+    fputs("shell_text=\n", file);
+    fclose(file);
+}
+
+static void load_config(SfetchConfig *config) {
+    *config = (SfetchConfig){
+        .logo = 1, .header = 1, .os = 1, .kernel = 1, .uptime = 1,
+        .cpu = 1, .gpu = 1, .memory = 1, .disks = 1, .swap = 1,
+        .packages = 1, .terminal = 1, .local_ip = 1, .display = 1,
+        .battery = 1, .chassis = 1, .processes = 1, .arch = 1,
+        .shell = 1, .palette = 1, .larp_fps = 10.0, .larp_infinite = 1,
+        .larp_frames = 48
+    };
+
+    (void)mkdir("/etc/larpfetch", 0755);
+    (void)mkdir("/etc/sfetch", 0755);
+    /* Load both locations; /etc/sfetch/config wins when both define a value. */
+    load_config_file(config, "/etc/larpfetch/config");
+    load_config_file(config, "/etc/sfetch/config");
+    if (access("/etc/larpfetch/config", F_OK) != 0 &&
+        access("/etc/sfetch/config", F_OK) != 0)
+        create_default_config("/etc/larpfetch/config");
 }
 
 void get_pretty_name(char *buffer, size_t size) {
@@ -958,7 +963,8 @@ static void print_logo(const char *const logo_colors[9], const char *reset,
         snprintf(os_id, sizeof(os_id), "%s", requested_logo);
         logo = NULL;
     } else {
-        logo = fopen("/etc/sfetch/logo", "r");
+        logo = fopen("/etc/larpfetch/logo", "r");
+        if (!logo) logo = fopen("/etc/sfetch/logo", "r");
         if (logo) {
             if (fseek(logo, 0, SEEK_END) != 0 || ftell(logo) == 0) {
                 fclose(logo);
@@ -1996,7 +2002,7 @@ int main(int argc, char **argv)
     int is_larp = 1;
 
     for (int i = 1; i < argc; ++i) {
-        if (strcmp(argv[i], "eno-logo") == 0) {
+        if (strcmp(argv[i], "--no-logo") == 0 || strcmp(argv[i], "eno-logo") == 0) {
             show_logo = 0;
 
         } else if (strcmp(argv[i], "--logo") == 0 && i + 1 < argc) {
@@ -2139,6 +2145,42 @@ int main(int argc, char **argv)
                     larp_info.larp_fps = config.larp_fps;
                     larp_info.larp_infinite = config.larp_infinite;
                     larp_info.larp_frames = config.larp_frames;
+                    larp_info.os_override = config.os_override;
+                    larp_info.kernel_override = config.kernel_override;
+                    larp_info.uptime_override = config.uptime_override;
+                    larp_info.cpu_override = config.cpu_override;
+                    larp_info.gpu_override = config.gpu_override;
+                    larp_info.memory_override = config.memory_override;
+                    larp_info.disk_override = config.disk_override;
+                    larp_info.swap_override = config.swap_override;
+                    larp_info.packages_override = config.packages_override;
+                    larp_info.terminal_override = config.terminal_override;
+                    larp_info.local_ip_override = config.local_ip_override;
+                    larp_info.display_override = config.display_override;
+                    larp_info.battery_override = config.battery_override;
+                    larp_info.chassis_override = config.chassis_override;
+                    larp_info.processes_override = config.processes_override;
+                    larp_info.arch_override = config.arch_override;
+                    larp_info.shell_override = config.shell_override;
+                    larp_info.show_logo = show_logo;
+                    larp_info.show_header = config.header;
+                    larp_info.show_os = config.os;
+                    larp_info.show_kernel = config.kernel;
+                    larp_info.show_uptime = config.uptime;
+                    larp_info.show_cpu = config.cpu;
+                    larp_info.show_gpu = config.gpu;
+                    larp_info.show_memory = config.memory;
+                    larp_info.show_disks = config.disks;
+                    larp_info.show_swap = config.swap;
+                    larp_info.show_packages = config.packages;
+                    larp_info.show_terminal = config.terminal;
+                    larp_info.show_local_ip = config.local_ip;
+                    larp_info.show_display = config.display;
+                    larp_info.show_battery = config.battery;
+                    larp_info.show_chassis = config.chassis;
+                    larp_info.show_processes = config.processes;
+                    larp_info.show_arch = config.arch;
+                    larp_info.show_shell = config.shell;
                     return sfetch_run_larp(argc, argv, &larp_info);
                 }
             }

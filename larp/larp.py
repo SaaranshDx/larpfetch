@@ -37,8 +37,8 @@ def logo_path(os_id: str, requested: str | None = None) -> Path:
             root / requested[0:1] / f"{requested}.txt",
         ]
     else:
-        system_logo = Path("/etc/sfetch/logo")
-        candidates = [system_logo] if system_logo.is_file() and system_logo.stat().st_size else []
+        system_logos = [Path("/etc/larpfetch/logo"), Path("/etc/sfetch/logo")]
+        candidates = [path for path in system_logos if path.is_file() and path.stat().st_size]
         candidates.append(root / os_id[0:1] / f"{os_id}.txt")
     candidates.append(root / "_" / "unknown.txt")
     return next((path for path in candidates if path.is_file()), candidates[-1])
@@ -105,7 +105,18 @@ def format_uptime(seconds: int) -> str:
     return f"{days}d {hours:02d}h {minutes:02d}m"
 
 
+def _larp_config(info: dict[str, object] | None = None) -> dict[str, object]:
+    if isinstance(info, dict):
+        cfg = info.get("larp_config")
+        if isinstance(cfg, dict):
+            return cfg
+    cfg = globals().get("larp_config")
+    return cfg if isinstance(cfg, dict) else {}
+
+
 def info_lines(info: dict[str, object]) -> list[str]:
+    cfg = _larp_config(info)
+    show = lambda key, default=True: bool(cfg.get(key, default))  # noqa: E731
     memory = info["memory"]
     cpu_data = info["cpu"]
     uptime = info["uptime"]
@@ -116,38 +127,74 @@ def info_lines(info: dict[str, object]) -> list[str]:
     cpu_speed = f" @ {float(mhz) / 1000:.2f} GHz" if mhz else ""
     temperature = info.get("cpu_temperature")
     cpu_temp = f" | {float(temperature):.1f} C" if temperature is not None else " | N/A"
-    lines = [
-        f"{GREEN}{info['user']}{RESET}@{CYAN}{info['hostname']}{RESET}",
-        f"{DIM}{'-' * (len(str(info['user'])) + len(str(info['hostname'])) + 1)}{RESET}",
-        f"{CYAN}OS{RESET}        {info['os']}",
-        f"{CYAN}Kernel{RESET}    {info['kernel']}",
-        f"{CYAN}Uptime{RESET}    {format_uptime(int(uptime['seconds']))}",
-        f"{CYAN}CPU{RESET}       {cpu} ({cpu_data['cores']}){cpu_speed}{cpu_temp}",
-        *[f"{CYAN}GPU{RESET}       {gpu}" for gpu in info.get("gpu", [])],
-        f"{CYAN}Memory{RESET}    {used // 1024 // 1024} MB / {total // 1024 // 1024} MB ({memory['percentage']}%)",
-        f"{CYAN}Processes{RESET} {info['process_count']}",
-        f"{CYAN}Shell{RESET}     {info['shell']}",
-        f"{CYAN}Arch{RESET}      {info['arch']}",
-        f"{CYAN}Swap{RESET}      {info['swap']['used_mb']} MB / {info['swap']['total_mb']} MB",
-        f"{CYAN}Packages{RESET}  {info['packages']['count'] or 'Unknown'} ({info['packages']['manager'] or 'N/A'})",
-        f"{CYAN}Terminal{RESET}  {info['terminal'] or 'Unknown'}",
-        f"{CYAN}Local IP{RESET}  {info['local_ip'] or 'Unknown'}",
-        f"{CYAN}Display{RESET}   {info['display']['width']}x{info['display']['height']} @ {info['display']['refresh_hz']:.0f} Hz",
-        f"{CYAN}Chassis{RESET}   {info['chassis'] or 'Unknown'}",
-    ]
-    for disk in info["disks"]:
-        lines.append(f"{CYAN}Disk{RESET}      {disk['mountpoint']}: {disk['used_gib']:.2f} GiB / {disk['total_gib']:.2f} GiB ({disk['percent']}%) - {disk['filesystem']}")
-    batteries = info["battery"]
-    if batteries:
-        for battery in batteries:
-            lines.append(f"{CYAN}Battery{RESET}   {battery['name']}: {battery['capacity']}% ({battery['status']})")
-    else:
-        lines.append(f"{CYAN}Battery{RESET}   None detected")
+    lines: list[str] = []
+    if show("show_header", True):
+        lines.extend([
+            f"{GREEN}{info['user']}{RESET}@{CYAN}{info['hostname']}{RESET}",
+            f"{DIM}{'-' * (len(str(info['user'])) + len(str(info['hostname'])) + 1)}{RESET}",
+        ])
+    if show("show_os", True):
+        lines.append(f"{CYAN}OS{RESET}        {info['os']}")
+    if show("show_kernel", True):
+        lines.append(f"{CYAN}Kernel{RESET}    {info['kernel']}")
+    if show("show_uptime", True):
+        lines.append(f"{CYAN}Uptime{RESET}    {info.get('uptime_text') or format_uptime(int(uptime['seconds']))}")
+    if show("show_cpu", True):
+        cpu_default = f"{cpu} ({cpu_data['cores']}){cpu_speed}{cpu_temp}"
+        lines.append(f"{CYAN}CPU{RESET}       {info.get('cpu_text') or cpu_default}")
+    if show("show_gpu", True):
+        gpus = info.get("gpu", [])
+        if gpus:
+            lines.extend([f"{CYAN}GPU{RESET}       {gpu}" for gpu in gpus])
+        else:
+            lines.append(f"{CYAN}GPU{RESET}       Unknown")
+    if show("show_memory", True):
+        memory_default = f"{used // 1024 // 1024} MB / {total // 1024 // 1024} MB ({memory['percentage']}%)"
+        lines.append(f"{CYAN}Memory{RESET}    {info.get('memory_text') or memory_default}")
+    if show("show_processes", True):
+        lines.append(f"{CYAN}Processes{RESET} {info.get('processes_text') or info['process_count']}")
+    if show("show_shell", True):
+        lines.append(f"{CYAN}Shell{RESET}     {info['shell']}")
+    if show("show_arch", True):
+        lines.append(f"{CYAN}Arch{RESET}      {info['arch']}")
+    if show("show_swap", True):
+        swap_default = f"{info['swap']['used_mb']} MB / {info['swap']['total_mb']} MB"
+        lines.append(f"{CYAN}Swap{RESET}      {info.get('swap_text') or swap_default}")
+    if show("show_packages", True):
+        packages_default = f"{info['packages']['count'] or 'Unknown'} ({info['packages']['manager'] or 'N/A'})"
+        lines.append(f"{CYAN}Packages{RESET}  {info.get('packages_text') or packages_default}")
+    if show("show_terminal", True):
+        lines.append(f"{CYAN}Terminal{RESET}  {info.get('terminal_text') or info['terminal'] or 'Unknown'}")
+    if show("show_local_ip", True):
+        lines.append(f"{CYAN}Local IP{RESET}  {info.get('local_ip_text') or info['local_ip'] or 'Unknown'}")
+    if show("show_display", True):
+        display_default = f"{info['display']['width']}x{info['display']['height']} @ {info['display']['refresh_hz']:.0f} Hz"
+        lines.append(f"{CYAN}Display{RESET}   {info.get('display_text') or display_default}")
+    if show("show_chassis", True):
+        lines.append(f"{CYAN}Chassis{RESET}   {info.get('chassis_text') or info['chassis'] or 'Unknown'}")
+    if show("show_disks", True):
+        if info.get("disk_text"):
+            lines.append(f"{CYAN}Disk{RESET}      {info['disk_text']}")
+        else:
+            for disk in info["disks"]:
+                lines.append(f"{CYAN}Disk{RESET}      {disk['mountpoint']}: {disk['used_gib']:.2f} GiB / {disk['total_gib']:.2f} GiB ({disk['percent']}%) - {disk['filesystem']}")
+    if show("show_battery", True):
+        if info.get("battery_text"):
+            lines.append(f"{CYAN}Battery{RESET}   {info['battery_text']}")
+        else:
+            batteries = info["battery"]
+            if batteries:
+                for battery in batteries:
+                    lines.append(f"{CYAN}Battery{RESET}   {battery['name']}: {battery['capacity']}% ({battery['status']})")
+            else:
+                lines.append(f"{CYAN}Battery{RESET}   None detected")
     return lines
 
 
 def render(info: dict[str, object], lines: list[str], angle: float, ramp: str, color: bool, boxed: bool) -> str:
-    logo = shaded_logo(lines, angle, ramp, color)
+    cfg = _larp_config(info)
+    show_logo = bool(cfg.get("show_logo", True))
+    logo = shaded_logo(lines, angle, ramp, color) if show_logo else []
     details = info_lines(info)
     phase = (1.0 - math.cos(angle)) / 2.0
     x_offset = int(phase * 16)
@@ -191,7 +238,7 @@ def positive_int(value: str) -> int:
 
 
 def main() -> int:
-    larp_config = globals().get("larp_config", {})
+    larp_config = _larp_config(globals().get("sfetch_info"))
     default_infinite = bool(larp_config.get("infinite", True))
     parser = argparse.ArgumentParser(description="Animated CPython presentation for sfetch")
     parser.add_argument("--version", action="version", version="LARP 1.0")
@@ -212,7 +259,9 @@ def main() -> int:
     parser.add_argument("--blocks", action="store_true", help="use block shading")
     parser.add_argument("--no-color", action="store_true")
     parser.add_argument("--box", action="store_true")
+    parser.add_argument("--no-logo", dest="show_logo", action="store_false", default=bool(larp_config.get("show_logo", True)))
     args = parser.parse_args()
+    larp_config["show_logo"] = args.show_logo
 
     if args.infinite and args.frames is not None:
         parser.error("--frames cannot be used with --infinite")
